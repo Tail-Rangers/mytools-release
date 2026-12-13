@@ -39,12 +39,12 @@ jobs:
       commit: ${{ steps.version.outputs.commit }}
     steps:
       - name: 检出发布仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 源码仓库是私有仓库时，需要能读它的 PAT（secret SOURCE_REPO_TOKEN）；
       # 公开仓库不配置也能检出。
       - name: 检出源码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Tail-Rangers/mytools
           ref: ${{ inputs.source_ref || 'main' }}
@@ -64,7 +64,7 @@ jobs:
         run: python3 scripts/make-icons.py --out dist/icons
 
       - name: 上传图标
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: icons
           path: dist/icons
@@ -86,10 +86,10 @@ jobs:
             name: Intel
     steps:
       - name: 检出发布仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 检出源码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Tail-Rangers/mytools
           ref: ${{ inputs.source_ref || 'main' }}
@@ -101,7 +101,7 @@ jobs:
         run: rustup target add ${{ matrix.target }}
 
       - name: 缓存 Cargo
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry/index
@@ -116,7 +116,7 @@ jobs:
         run: cargo build --release --locked --target ${{ matrix.target }} --bin mytools
 
       - name: 下载图标
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: icons
           path: dist/icons
@@ -131,7 +131,7 @@ jobs:
             dist
 
       - name: 上传安装包
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: installers-macos-${{ matrix.arch }}
           path: dist/*.dmg
@@ -145,6 +145,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # 32 位依赖 rquickjs 的 bindgen 特性（源码里还没声明），目前编不过；
+          # 它会单独失败，不影响其他架构发布。
           - target: i686-pc-windows-msvc
             arch: x86
             name: 32 位
@@ -153,10 +155,10 @@ jobs:
             name: 64 位
     steps:
       - name: 检出发布仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 检出源码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Tail-Rangers/mytools
           ref: ${{ inputs.source_ref || 'main' }}
@@ -168,7 +170,7 @@ jobs:
         run: rustup target add ${{ matrix.target }}
 
       - name: 缓存 Cargo
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry/index
@@ -197,7 +199,7 @@ jobs:
         run: cargo build --release --locked --target ${{ matrix.target }} --bin mytools
 
       - name: 下载图标
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: icons
           path: dist/icons
@@ -214,7 +216,7 @@ jobs:
             -OutDir "dist"
 
       - name: 上传安装包
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: installers-windows-${{ matrix.arch }}
           path: dist/*.exe
@@ -228,10 +230,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 检出发布仓库
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 收集安装包
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: installers-*
           path: dist

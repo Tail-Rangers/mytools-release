@@ -70,6 +70,8 @@ scripts/make-release-notes.sh   生成发布说明与 SHA-256 清单
 - 没有代码签名与公证：macOS 首次打开要在访达里右键选「打开」，Windows 会出现 SmartScreen 提示。
   以后拿到证书时，在 `scripts/package-macos.sh` 里把 `codesign --sign -` 换成开发者证书，
   并加上 `xcrun notarytool` 的公证步骤即可。
-- Windows 上 32 位（`i686`）构建依赖运行镜像里的 x86 版 MSVC 链接器；如果这条流水线失败，
-  其余架构的安装包仍会照常发布。
+- Windows 上 32 位（`i686-pc-windows-msvc`）这条腿目前编不过：`rquickjs-sys 0.15` 只提供了
+  x86_64 等平台的 FFI 绑定，没有 32 位 MSVC 的。要出 32 位包，需要在源码 `Cargo.toml` 里加一个
+  `quickjs-bindgen = ["rquickjs/bindgen"]` 特性并在构建时打开（还要在运行镜像里装 LLVM，
+  bindgen 依赖 libclang）。在这之前写条腿会失败，其余架构的安装包照常发布。
 - 安装程序的界面是英文：Inno Setup 6 不自带简体中文语言文件。
