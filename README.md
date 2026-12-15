@@ -1,77 +1,130 @@
-# MyTools 发布仓库
+# MyTools
 
-这个仓库**不放源码**，只放打包发布用的 GitHub Actions 流程与打包脚本。每次运行时
-现从 [`Tail-Rangers/mytools`](https://github.com/Tail-Rangers/mytools) 检出源码，构建
-三个平台的安装包，产物发到本仓库的 [Releases](../../releases)。
+**一个快捷键，唤起你的全部效率工具。**
 
-## 产物
+MyTools 是一款用 Rust 编写的跨平台桌面效率工具箱。按下快捷键，一个干净的搜索框浮现在屏幕中央——
+输入关键字、拼音或首字母，找到你要的工具，回车即用，用完即走。
 
-| 系统 | 架构 | 文件 |
+它体积轻、启动快、界面由 GPU 渲染；插件用 JavaScript / TypeScript 编写，安装与更新都可直接从 GitHub 完成。
+更重要的是：**所有数据都只留在这台电脑上，每一份插件权限都由你亲手授予。**
+
+## 下载
+
+前往 [Releases](../../releases/latest) 下载最新版本：
+
+| 系统 | 版本 | 文件 |
 | --- | --- | --- |
-| macOS | Apple 芯片（`aarch64-apple-darwin`） | `MyTools-<版本>-macos-arm64.dmg` |
-| macOS | Intel（`x86_64-apple-darwin`） | `MyTools-<版本>-macos-intel.dmg` |
-| Windows | 64 位（`x86_64-pc-windows-msvc`） | `MyTools-<版本>-windows-x64-setup.exe` |
-| Windows | 32 位（`i686-pc-windows-msvc`） | `MyTools-<版本>-windows-x86-setup.exe` |
+| macOS | 通用版（Apple 芯片与 Intel 均可） | `MyTools-<版本>-macos-universal.dmg` |
+| macOS | Apple 芯片专用（体积更小） | `MyTools-<版本>-macos-arm64.dmg` |
+| Windows | 64 位（Windows 10 及以上） | `MyTools-<版本>-windows-x64-setup.exe` |
 
-另外附一份 `SHA256SUMS.txt`。macOS 的打的是 `MyTools.app`（临时签名，未公证），
-Windows 的是 Inno Setup 安装程序（装到当前用户目录，不需要管理员权限）。
+每个版本都附带 `SHA256SUMS.txt` 校验值。
 
-## 怎么发布
+## 安装
 
-版本号只认源码 `Cargo.toml` 里的 `[package] version`，手动填的版本与标签名都必须与它一致，
-不一致会直接失败——避免打出名字与二进制实际版本对不上的包。
+### macOS
 
-### 方式一：推标签
+1. 打开 dmg，把 MyTools 拖进「应用程序」。
+2. 首次打开时系统可能提示应用来自未识别的开发者（目前没有开发者证书与公证）：在访达里右键 MyTools 选「打开」，
+   或执行下面的命令去掉隔离标记：
 
-```bash
-# 源码的 Cargo.toml 里已经是 0.1.0
-git tag v0.1.0
-git push origin v0.1.0
-```
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/MyTools.app
+   ```
 
-### 方式二：手动运行
+### Windows
 
-```bash
-# 用源码默认分支的最新提交
-gh workflow run release.yml
+1. 运行安装程序，默认装到当前用户目录，**不需要管理员权限**。
+2. Windows 11 与较新的 Windows 10 已自带插件界面所需的 WebView2 运行时，旧系统需先安装
+   [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。
+3. 安装包尚未代码签名，首次运行如出现 SmartScreen 提示，选「更多信息 → 仍要运行」。
 
-# 指定源码的提交或分支，并覆盖版本号（仍需与 Cargo.toml 一致）
-gh workflow run release.yml -f source_ref=<提交或分支> -f version=0.1.0
-```
+## 快速上手
 
-也可以在仓库的 Actions 页面点 `打包发布` → `Run workflow`。
+1. **启动**：MyTools 启动后不弹窗口，只在系统托盘（macOS 菜单栏）显示图标，安静地待在后台。
+2. **唤起**：按 `Option + Space`（Windows 为 `Alt + Space`），搜索框立刻出现；再按一次即可收起。
+3. **查找**：输入关键字，例如 `json`、`翻译`、`计算`、`颜色`，支持模糊匹配与拼音首字母。
+   也可以直接粘贴一段内容（比如一条网址），能处理它的插件会自动出现在「匹配结果」里。
+4. **使用**：方向键选择，`Enter` 进入；`Esc` 逐层退出——先清空输入，再退出插件，最后收起窗口。
+5. **整理**：点搜索框右侧的设置按钮（或托盘菜单里的「设置…」）管理插件、权限与外观；
+   主题可跟随系统，或固定为浅色 / 深色。
+6. **多任务**：插件可以「转为独立窗口」，带着当前界面与输入搬出去，主窗口回到搜索结果继续干活。
 
-同一个版本重复运行会覆盖已存在的 release 中的同名文件。
+窗口失去焦点时会自动让位：有未完成的内容就暂时隐藏，一分钟内回来一切照旧。
 
-## 需要配置的 secret
+## 特性
 
-| 名称 | 何时需要 | 内容 |
-| --- | --- | --- |
-| `SOURCE_REPO_TOKEN` | 源码仓库是**私有**仓库时 | 能读取 `Tail-Rangers/mytools` 的 PAT（细粒度令牌给 Contents: Read 即可） |
+### 原生体验，为速度而生
 
-源码仓库公开时不用配置：`GITHUB_TOKEN` 就能匿名检出公开仓库。
+- 基于 [GPUI Kit](https://crates.io/crates/gpui-kit) 构建，界面由 GPU 渲染，启动快、占用低。
+- 全局快捷键随叫随到，失焦自动隐藏，用完即走，不打断你的专注。
+- 完整的键盘操作：搜索结果、插件列表、表单、详情页都支持方向键、`Tab`、`Esc` 与快捷键。
+- 亮色 / 暗色主题，跟随系统或手动固定，选择立即生效。
 
-## 目录
+### 插件生态，人人都能写工具
+
+- **从 GitHub 安装**：在设置里填一个仓库地址，即可安装插件；确认前会展示插件名称、版本、
+  可信等级与它声明的权限，更新前同样先征求你的同意。
+- **JS / TS 编写**：脚本运行在内置的 QuickJS 引擎中，无需 Node 与浏览器内核，
+  没有界面的插件甚至不会启动 WebView。
+- **两种界面方案**：
+  - 需要自由绘制时，用 HTML5 编写页面，由系统自带 WebView 渲染；
+  - 常见工具直接用**声明式界面**——脚本用普通对象描述列表、详情、表单、网格与动作，
+    由宿主原生渲染，与主搜索框一致的键盘操作和主题，不需要写一行 HTML。
+- **开箱即用的存储**：键值存储、私有文件目录、私有 SQLite 数据库，
+  接口统一、开箱即用，帮你把插件的数据安全地管好。
+- **本地插件**：开发中的插件可以直接添加本地目录，改完重启即生效，调试无需反复打包。
+
+### 安全与隐私，写在设计里
+
+- **本地数据**：设置、插件与插件数据全部保存在本机（macOS 为 `~/Library/Application Support/MyTools`，
+  Windows 为 `%APPDATA%\MyTools`），没有任何数据上传到服务器。
+- **权限逐项授予**：插件声明的每一项能力都需要你明确授权，随时可以撤销；
+  每次调用都会重新核对权限，撤销后立即失效。
+- **授权防篡改**：授权记录使用保存在系统钥匙串中的密钥签名，直接修改数据库只能撤销权限，无法伪造授权。
+- **官方签名与完整性校验**：官方插件使用 Ed25519 签名，文件被改动、增加或缺失都会被识别为篡改并拒绝加载；
+  第三方插件安装时记录文件摘要，之后每次启动都核对。
+- **插件彼此隔离**：每个插件只能读写属于自己的数据，拿不到宿主的数据库连接，也拿不到任何磁盘路径。
+- **页面连不上网络**：插件界面只能加载自己目录里的资源，禁止跳转、下载与摄像头 / 麦克风 / 定位等系统权限，
+  网页存储不落盘。
+
+## 插件开发
+
+一个插件就是一个目录，包含清单文件 `plugin.toml` 与入口代码：
 
 ```text
-.github/workflows/release.yml   打包与发布流程
-packaging/Info.plist            macOS 应用包的 Info.plist 模板（@VERSION@ 会被替换）
-packaging/mytools.iss           Inno Setup 安装包脚本
-packaging/release-notes.md      发布说明模板（@VERSION@、@COMMIT@ 会被替换）
-scripts/resolve-version.sh      解析并校验版本号
-scripts/make-icons.py           生成 .iconset 与 .ico（只用 Python 标准库）
-scripts/package-macos.sh        打 .app 与 dmg
-scripts/package-windows.ps1     调用 ISCC 打安装程序
-scripts/make-release-notes.sh   生成发布说明与 SHA-256 清单
+my-plugin/
+├── plugin.toml        # 插件清单：id、名称、版本、入口、图标、功能、权限……
+├── icon.png
+└── src/               # JS / TS 脚本与可选的 HTML 页面
 ```
 
-## 已知限制
+最简单的插件只需要几行 TypeScript：
 
-- 没有代码签名与公证：macOS 首次打开要在访达里右键选「打开」，Windows 会出现 SmartScreen 提示。
-  以后拿到证书时，在 `scripts/package-macos.sh` 里把 `codesign --sign -` 换成开发者证书，
-  并加上 `xcrun notarytool` 的公证步骤即可。
-- Windows 上 32 位（`i686-pc-windows-msvc`）这条腿目前编不过：`rquickjs-sys 0.15` 只提供了
-  x86_64 等平台的 FFI 绑定，没有 32 位 MSVC 的。要出 32 位包，需要在源码 `Cargo.toml` 里加一个
-  `quickjs-bindgen = ["rquickjs/bindgen"]` 特性并在构建时打开（还要在运行镜像里装 LLVM，
-  bindgen 依赖 libclang）。在这之前写条腿会失败，其余架构的安装包照常发布。
-- 安装程序的界面是英文：Inno Setup 6 不自带简体中文语言文件。
+```ts
+mytools.onPluginEnter(({ payload }) => {
+  mytools.copyText(JSON.stringify(JSON.parse(payload), null, 2)).then(
+    () => mytools.showNotification("已复制格式化后的 JSON"),
+    (error) => mytools.showNotification(`复制失败：${error.message}`),
+  );
+});
+```
+
+清单里填上 `match` 正则，输入匹配的内容时插件就会自动出现在「匹配结果」中。例如一个「URL 编解码」插件：
+
+```toml
+match = '^https?://\S+$'
+```
+
+完整的清单字段、接口说明与声明式界面文档，见源码仓库
+[Tail-Rangers/mytools](https://github.com/Tail-Rangers/mytools) 中的 `README.md` 与 `doc/` 目录。
+
+## 当前状态
+
+MyTools 仍处于**早期开发阶段**，功能与插件 API 都可能变化。目前：
+
+- macOS 与 Windows 的安装包可以正常构建与使用，macOS 为主要开发平台；
+- 插件脚本运行时、HTML5 插件界面、声明式界面、从 GitHub 安装与更新插件、权限管理与插件数据接口已经可用；
+- 内置插件、超级面板、更多插件 API、对 Windows / Linux 的完整支持仍在路上。
+
+欢迎关注本仓库的 [Releases](../../releases) 获取最新版本，也欢迎提交反馈与建议。
